@@ -514,7 +514,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb * strength, 1.0);
  * player's level or 'auto'; `phone` says auto should start at medium; `onQuality` hears what
  * auto settles on.
  * @param {HTMLCanvasElement} canvas
- * @param {{ props: { airliner: string, plateMount: string, vacuumChamber: string, pistonHousing: string, pumpHandle: string, reactorVessel: string, jarManifold: string, electromagnetCoil: string, pistonHead: string, pipeUnion: string, opticalBench: string }, onLost: () => void, quality?: 'auto' | 'low' | 'medium' | 'high', phone?: boolean, onQuality?: (q: { level: 'low' | 'medium' | 'high', auto: boolean, median: number | null }) => void }} options
+ * @param {{ props: { airliner: string, plateMount: string, vacuumChamber: string, pistonHousing: string, pumpHandle: string, reactorVessel: string, jarManifold: string, electromagnetCoil: string, pistonHead: string, pipeUnion: string, opticalBench: string, vacuumGauge: string, injectorPort: string }, onLost: () => void, quality?: 'auto' | 'low' | 'medium' | 'high', phone?: boolean, onQuality?: (q: { level: 'low' | 'medium' | 'high', auto: boolean, median: number | null }) => void }} options
  */
 async function start(canvas, { props, onLost, quality = 'auto', phone = false, onQuality = () => {} }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -539,12 +539,13 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
     if (median > QUALITY_BUDGET_MS && level !== 'low') { level = QUALITY[QUALITY.indexOf(level) - 1]; return; }
     choice = 'settled'; onQuality({ level, auto: true, median });
   }
-  const [airliner, mount, chamber, housing, handle, vessel, jarManifold, coilProp, pistonHead, pipeUnion, opticalBench] = await Promise.all([
+  const [airliner, mount, chamber, housing, handle, vessel, jarManifold, coilProp, pistonHead, pipeUnion, opticalBench, vacuumGauge, injectorPort] = await Promise.all([
     loadAirliner(props.airliner), loadPlateMount(props.plateMount), loadVacuumChamber(props.vacuumChamber),
     loadPumpPart(props.pistonHousing, 'housing', 'wallRadius'), loadPumpPart(props.pumpHandle, 'handle', 'span'),
     loadReactorVessel(props.reactorVessel), loadMeasuredProp(props.jarManifold, 'manifold', 'seatRadius'),
     loadCoil(props.electromagnetCoil), loadMeasuredProp(props.pistonHead, 'piston', 'radius'),
-    loadMeasuredProp(props.pipeUnion, 'union', 'length'), loadMeasuredProp(props.opticalBench, 'bench', 'length')
+    loadMeasuredProp(props.pipeUnion, 'union', 'length'), loadMeasuredProp(props.opticalBench, 'bench', 'length'),
+    loadMeasuredProp(props.vacuumGauge, 'gauge', 'height'), loadMeasuredProp(props.injectorPort, 'injector', 'height')
   ]);
   // The props' geometry is shared by every world, so it stays when a world goes.
   const shared = new Set([
@@ -553,7 +554,8 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
     vessel.geometry, vessel.edges, jarManifold.geometry, jarManifold.edges,
     ...Object.values(coilProp.parts),
     pistonHead.geometry, pistonHead.edges, pipeUnion.geometry, pipeUnion.edges,
-    opticalBench.geometry, opticalBench.edges
+    opticalBench.geometry, opticalBench.edges, vacuumGauge.geometry, vacuumGauge.edges,
+    injectorPort.geometry, injectorPort.edges
   ]);
   const ramp = rampTexture();
   const pmrem = new THREE.PMREMGenerator(renderer), environment = pmrem.fromScene(studio(), 0.04).texture; pmrem.dispose();
@@ -901,12 +903,18 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
           const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.68, 1, 64, 1, true).rotateX(Math.PI / 2), surface('#141c36', 'brushed'));
           const bulkhead = new THREE.Group();
           bulkhead.add(new THREE.Mesh(vessel.geometry, surface('#364468', 'brushed')), new THREE.LineSegments(vessel.edges, lineMaterial()));
-          g.add(liner, bulkhead);
+          const ports = new THREE.Group();
+          for (let i = 0; i < 4; i++) {
+            const p = new THREE.Group();
+            p.add(new THREE.Mesh(injectorPort.geometry, surface('#5a6a91', 'brushed')), new THREE.LineSegments(injectorPort.edges, lineMaterial()));
+            ports.add(p);
+          }
+          g.add(liner, bulkhead, ports);
         }
         return g;
       });
       w.position.set(...e.at);
-      const [ring, liner, bulkhead] = /** @type {any[]} */ (w.children);
+      const [ring, liner, bulkhead, ports] = /** @type {any[]} */ (w.children);
       paint(ring.material, e, 'heat', 'colour');
       swapGeometry(ring, new THREE.TorusGeometry(e.radius, e.width / 2, 12, 128));
       if (liner && bulkhead) {
@@ -916,6 +924,15 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
         const depth = e.radius * 0.9;
         liner.scale.set(e.radius, e.radius, depth);
         liner.position.z = depth / 2 + vessel.depth * k * 0.45 + e.width * 0.65;
+        if (ports) {
+          const rBase = e.radius * 1.15, pScale = (e.radius * 0.34) / injectorPort.size;
+          ports.children.forEach((p, i) => {
+            const ang = (2 * i + 1) * Math.PI / 4;
+            p.position.set(Math.cos(ang) * rBase, Math.sin(ang) * rBase, bulkhead.position.z);
+            p.rotation.set(0, 0, ang - Math.PI / 2);
+            p.scale.setScalar(pScale);
+          });
+        }
       }
     },
     // Fuel's burning core: a disc fading from its middle's colour (`core`), as opaque as `opacity`,
@@ -1028,19 +1045,27 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
           const union = new THREE.Group();
           union.rotation.x = Math.PI;
           union.add(new THREE.Mesh(pipeUnion.geometry, surface('#98a6c4', 'brushed')), new THREE.LineSegments(pipeUnion.edges, lineMaterial()));
-          g.add(union);
+          const gauge = new THREE.Group();
+          gauge.rotation.x = Math.PI;
+          gauge.add(new THREE.Mesh(vacuumGauge.geometry, surface('#b5c2dc', 'polished')), new THREE.LineSegments(vacuumGauge.edges, lineMaterial()));
+          g.add(union, gauge);
         }
         return g;
       });
-      const [line, leftCollar, rightCollar, union] = /** @type {any[]} */ (p.children);
+      const [line, leftCollar, rightCollar, union, gauge] = /** @type {any[]} */ (p.children);
       paint(line.material, e, 'heat', 'colour'); swapGeometry(line, tube([e.from, e.to], e.width / 2));
       if (leftCollar && rightCollar && union) {
         const r = e.width * 1.9, len = e.width * 2.8;
         leftCollar.position.set(...e.from); leftCollar.scale.set(len, r, r);
         rightCollar.position.set(...e.to); rightCollar.scale.set(len, r, r);
         const span = Math.hypot(e.to[0] - e.from[0], e.to[1] - e.from[1]);
-        union.position.set((e.from[0] + e.to[0]) / 2, (e.from[1] + e.to[1]) / 2, (e.from[2] + e.to[2]) / 2);
+        const midX = (e.from[0] + e.to[0]) / 2, midY = (e.from[1] + e.to[1]) / 2, midZ = (e.from[2] + e.to[2]) / 2;
+        union.position.set(midX, midY, midZ);
         union.scale.setScalar((span * 0.56) / pipeUnion.size);
+        if (gauge) {
+          gauge.position.set(midX, midY - span * 0.14, midZ);
+          gauge.scale.setScalar((span * 0.48) / vacuumGauge.size);
+        }
       }
     },
     // The pump's barrel, cut away as the vacuum chamber is: only its far half, so the piston inside shows.

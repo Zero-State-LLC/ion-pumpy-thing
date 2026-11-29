@@ -208,18 +208,45 @@ async function loadMeasuredProp(url, name, measure) {
 // A colour as three.js shader uniforms take it, unconverted, so it matches the flat view's.
 const shaderColour = hex => new THREE.Vector3(...rgb(hex).map(v => v / 255));
 // The plasma bubble: void inside, its rim, the outer 28 % of its radius on screen, turning to the
-// rim colour at the rim's opacity, as the flat view's radial gradient.
+// rim colour at the rim's opacity with subtle dynamic Casimir standing-wave shimmer on the renderer clock.
 function bubbleMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uInside: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() }, uRimOpacity: { value: 1 } },
+    uniforms: { uInside: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() }, uRimOpacity: { value: 1 }, uTime: { value: 0 } },
     vertexShader: `varying vec3 vN;
       void main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uInside; uniform vec3 uRim; uniform float uRimOpacity; varying vec3 vN;
+    fragmentShader: `uniform vec3 uInside; uniform vec3 uRim; uniform float uRimOpacity; uniform float uTime; varying vec3 vN;
       void main() {
-        vec3 n = normalize(vN); float edge = clamp((length(n.xy) - 0.72) / 0.28, 0.0, 1.0);
-        gl_FragColor = vec4(mix(uInside, uRim, edge), mix(1.0, uRimOpacity, edge));
+        vec3 n = normalize(vN);
+        float r = length(n.xy);
+        float ang = atan(n.y, n.x);
+        float edge = clamp((r - 0.72) / 0.28, 0.0, 1.0);
+        float wave = 0.88 + 0.12 * sin(ang * 6.0 - uTime * 2.4) * cos(r * 14.0 + uTime * 1.6);
+        vec3 col = mix(uInside, uRim * wave, edge);
+        float rimBand = smoothstep(0.84, 0.99, r) * 0.22;
+        col = mix(col, vec3(1.0), rimBand * wave);
+        gl_FragColor = vec4(col, mix(1.0, uRimOpacity, edge));
       }`,
     transparent: true, depthWrite: false
+  });
+}
+// Visible-look plasma orb shell: incandescent core blending into a luminous Fresnel plasma sheath,
+// keeping fog disabled so the signal stays crisp over sky and cloud layers.
+function orbMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColour: { value: new THREE.Vector3(1, 1, 1) }, uTime: { value: 0 } },
+    vertexShader: `varying vec3 vN;
+      void main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uColour; uniform float uTime; varying vec3 vN;
+      void main() {
+        vec3 n = normalize(vN);
+        float facing = clamp(abs(n.z), 0.0, 1.0);
+        float rim = pow(1.0 - facing, 1.7);
+        float pulse = 0.94 + 0.06 * sin(uTime * 3.1 + atan(n.y, n.x) * 3.0);
+        vec3 core = mix(uColour, vec3(1.0), 0.65 * facing);
+        vec3 sheath = mix(uColour, vec3(0.75, 0.93, 1.0), 0.55) * pulse;
+        gl_FragColor = vec4(mix(core, sheath, rim), 1.0);
+      }`,
+    fog: false, depthTest: false
   });
 }
 // Simplex noise in three dimensions, for the plasma body's filaments and edge. Ian McEwan and
@@ -711,7 +738,7 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
       const o = take('orb', () => {
         const g = new THREE.Group();
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false }));
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), surface('#ffffff'));
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), world.look === 'visible' ? orbMaterial() : surface('#ffffff'));
         g.add(halo, ball);
         // Heat views ring each orb in the outline colour, so it reads as a schematic mark too.
         if (world.look === 'heat') g.add(facing(new THREE.Mesh(new THREE.RingGeometry(1, 1, 32), new THREE.MeshBasicMaterial({ color: world.outline[0], transparent: true, opacity: world.outline[1], side: THREE.DoubleSide }))));
@@ -722,7 +749,13 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
       });
       const [halo, ball, ring] = o.children;
       o.position.set(...e.at);
-      ball.scale.setScalar(e.size); paint(/** @type {any} */ (ball).material, e, 'heat', 'colour');
+      ball.scale.setScalar(e.size);
+      if (world.look === 'visible') {
+        const um = /** @type {THREE.ShaderMaterial} */ (/** @type {THREE.Mesh} */ (ball).material).uniforms;
+        um.uColour.value.copy(shaderColour(e.colour)); um.uTime.value = clock;
+      } else {
+        paint(/** @type {any} */ (ball).material, e, 'heat', 'colour');
+      }
       const hm = /** @type {THREE.SpriteMaterial} */ (/** @type {THREE.Sprite} */ (halo).material);
       const map = glowTexture([[0, e.halo], [.3, e.halo], [1, 'rgba(0,0,0,0)']]);
       if (hm.map !== map) { hm.map = map; hm.needsUpdate = true; }
@@ -832,8 +865,8 @@ async function start(canvas, { props, onLost, quality = 'auto', phone = false, o
         const wall = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true }));
         wall.renderOrder = 1; ball.add(wall); return ball;
       });
-      const { uInside, uRim, uRimOpacity } = b.material.uniforms;
-      uInside.value.copy(shaderColour(e.colour)); uRim.value.copy(shaderColour(e.rim)); uRimOpacity.value = e.rimOpacity;
+      const { uInside, uRim, uRimOpacity, uTime } = b.material.uniforms;
+      uInside.value.copy(shaderColour(e.colour)); uRim.value.copy(shaderColour(e.rim)); uRimOpacity.value = e.rimOpacity; uTime.value = clock;
       b.position.set(...e.at); b.scale.setScalar(e.radius);
       const wall = /** @type {any} */ (b.children[0]);
       wall.material.color.set(e.wall); wall.material.opacity = e.wallOpacity;

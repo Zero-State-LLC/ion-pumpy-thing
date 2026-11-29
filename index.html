@@ -139,7 +139,10 @@ a { color: var(--cold); text-underline-offset: 2px; }
 
 .hud { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font: 400 var(--fs-sm) var(--body); color: var(--muted); }
 .hud b { color: var(--ink); font: 500 var(--fs-sm) var(--mono); font-variant-numeric: tabular-nums; min-width: 4.8em; text-align: right; }
+.hud .seg { order: -1; }
 .hud .seg button { font: 500 var(--fs-xs) var(--body); padding: var(--sp-1) var(--sp-2); }
+.hud-toggle { display: none; }
+.hud-secondary { display: contents; }
 #pause { min-width: 5.5em; }
 #snd { min-width: 6.2em; }
 
@@ -245,7 +248,7 @@ a { color: var(--cold); text-underline-offset: 2px; }
 .mission .blocked { color: var(--warm); }
 
 /* ── Interactive Instrument Controls Deck ── */
-.ctl { display: flex; flex-direction: column; gap: var(--sp-3); padding-top: var(--sp-1); scroll-margin-top: var(--sp-3); }
+.ctl { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-1); scroll-margin-top: var(--sp-3); }
 .ctl label { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); color: var(--muted); align-items: baseline; }
 .ctl label output { font-family: var(--body); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
@@ -327,13 +330,13 @@ input[type=range]:not(:disabled):hover::-moz-range-thumb { transform: scaleY(1.0
 }
 .reads.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .reads .wide { grid-column: 1 / -1; }
-.reads div { min-width: 0; padding: var(--sp-2) var(--sp-3); background: var(--panel-inset); }
+.reads div { min-width: 0; padding: var(--sp-1) var(--sp-3); background: var(--panel-inset); }
 .reads dt { font: 400 var(--fs-xs) var(--body); color: var(--muted); }
 .reads dd { margin: var(--sp-0) 0 0; font: 500 var(--fs-lg) var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
 .reads dd small { font: 400 var(--fs-xs)/1.35 var(--body); color: var(--muted); display: block; margin-top: var(--sp-0); }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.next-row { border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: auto; }
+.next-row { border-top: 1px solid var(--line); padding-top: var(--sp-2); margin-top: auto; }
 
 /* ── Ledger & Practice Board ── */
 .ledger { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -386,10 +389,10 @@ footer strong { color: var(--ink); font-weight: 600; }
 
 /* ── Adaptive Mobile Bench (<= 860px): Sticky viewport + docked console, secondary settings deferred below ── */
 @media (max-width: 860px) {
-  .wrap { padding-block: var(--sp-2) var(--sp-5); gap: var(--sp-2); }
-  .console-bar { flex-direction: column; align-items: stretch; gap: var(--sp-2); padding-bottom: var(--sp-2); width: 100%; max-width: 100%; min-width: 0; }
+  .wrap { padding-block: var(--sp-1) var(--sp-4); gap: var(--sp-1); }
+  .console-bar { flex-direction: column; align-items: stretch; gap: var(--sp-1); padding-bottom: var(--sp-1); width: 100%; max-width: 100%; min-width: 0; }
   .top { width: 100%; min-width: 0; }
-  .rail { flex-direction: column; align-items: stretch; width: 100%; max-width: 100%; min-width: 0; gap: var(--sp-2); }
+  .rail { flex-direction: column; align-items: stretch; width: 100%; max-width: 100%; min-width: 0; gap: var(--sp-1); }
   .jump-to-controls:not([hidden]) {
     display: inline-flex; align-items: center; min-height: 44px; max-width: 100%;
     padding: var(--sp-1) var(--sp-3); border: 1px solid var(--warm); border-radius: var(--radius);
@@ -400,10 +403,14 @@ footer strong { color: var(--ink); font-weight: 600; }
   .steps button, .btn, .seg button { min-height: 44px; }
   .hud { width: 100%; max-width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: var(--sp-1) var(--sp-2); }
   .hud b { text-align: left; }
+  .hud .seg { order: 0; }
+  .hud-toggle { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; }
+  .hud-secondary { display: none; }
+  .hud-secondary.open { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); flex: 1 0 100%; padding-top: var(--sp-1); border-top: 1px solid var(--line); }
   .deck { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
   .stage-col { display: contents; }
   .view { order: 1; position: relative; top: auto; max-height: none; width: 100%; }
-  .panel { order: 2; width: 100%; padding: var(--sp-3); border-top: 2px solid var(--line-strong); }
+  .panel { order: 2; width: 100%; padding: var(--sp-2) var(--sp-3); border-top: 2px solid var(--line-strong); }
   .bench-bar { order: 3; width: 100%; border-top: 1px solid var(--line); }
   .bench-drawers { margin-left: 0; }
   .ledger li { grid-template-columns: 1fr; gap: var(--sp-1); }
@@ -437,14 +444,17 @@ footer strong { color: var(--ink); font-weight: 600; }
     <div class="rail">
       <nav aria-label="Experiment sequence"><ol class="steps" id="steps" aria-label="Steps"></ol></nav>
       <div class="hud">
-        <div class="seg" role="group" aria-label="Mode">
-          <button type="button" id="mode-learn" aria-pressed="true">Learning</button>
-          <button type="button" id="mode-challenge" aria-pressed="false">Timed</button>
-        </div>
         <b id="hud-time">Untimed</b>
         <button type="button" class="btn small" id="pause">Pause</button>
-        <button type="button" class="btn small" id="snd">Sound: off</button>
-        <button type="button" class="btn small" id="restart">Restart run</button>
+        <button type="button" class="btn small hud-toggle" id="hud-toggle" aria-expanded="false" aria-controls="hud-secondary">Run menu</button>
+        <div class="hud-secondary" id="hud-secondary">
+          <div class="seg" role="group" aria-label="Mode">
+            <button type="button" id="mode-learn" aria-pressed="true">Learning</button>
+            <button type="button" id="mode-challenge" aria-pressed="false">Timed</button>
+          </div>
+          <button type="button" class="btn small" id="snd">Sound: off</button>
+          <button type="button" class="btn small" id="restart">Restart run</button>
+        </div>
       </div>
     </div>
   </header>
@@ -524,6 +534,13 @@ const cv = $('#cv'), ctx = cv.getContext('2d'), panel = $('#panel'), scaleBar = 
 // Keep the active controls in the reading order. Fragment navigation scrolls to them,
 // and focusing the target lets keyboard users Tab into its first control.
 $('#jump-to-controls').addEventListener('click', () => { const target = $('#controls'); if (target) target.focus({ preventScroll: true }); });
+const hudToggle = $('#hud-toggle'), hudSecondary = $('#hud-secondary');
+if (hudToggle && hudSecondary) {
+  hudToggle.addEventListener('click', () => {
+    const open = hudSecondary.classList.toggle('open');
+    hudToggle.setAttribute('aria-expanded', String(open));
+  });
+}
 let W = 400, H = 300, DPR = 1;
 function fit() {
   const r = cv.getBoundingClientRect();
@@ -975,8 +992,9 @@ const ignite = stage({
     }
     label(`pressure ${band} the band`, W - 12, H - 14, { above: COL.muted, in: COL.cold, below: COL.hot }[band], 'right', W < 420 ? 10 : 11);
     viewTitle('GLASS JAR · ' + GASES[this.gas][0].toUpperCase());
-    ctx.fillStyle = COL.warm; ctx.beginPath(); ctx.arc(38, H - 34, 4, 0, TAU); ctx.fill(); label('ion', 48, H - 30);
-    ctx.fillStyle = COL.cold; ctx.beginPath(); ctx.arc(38, H - 18, 1.8, 0, TAU); ctx.fill(); label('electron', 48, H - 14);
+    const legY = W < 420 ? 52 : H - 34;
+    ctx.fillStyle = COL.warm; ctx.beginPath(); ctx.arc(38, legY, 4, 0, TAU); ctx.fill(); label('ion', 48, legY + 4, COL.muted, 'left', 11, true);
+    ctx.fillStyle = COL.cold; ctx.beginPath(); ctx.arc(38, legY + 16, 1.8, 0, TAU); ctx.fill(); label('electron', 48, legY + 20, COL.muted, 'left', 11, true);
   },
   describe() {
     const m = this.m || this.model();
@@ -1151,7 +1169,7 @@ const hold = stage({
     });
     const kn = $('#ho-knob'); if (kn) { kn.style.left = (this.trim + 1) * 50 + '%'; kn.style.top = (1 - this.B) * 100 + '%'; }
     set('ho-b', this.B.toFixed(2) + ' T<small>plasma at ' + fmt(p) + ' kPa</small>');
-    set('ho-beta', isFinite(beta) ? beta.toFixed(2) + '<small>' + (inBetaBand(beta) ? 'balanced' : overpowered ? 'leaking' : 'held, over-built') + '</small>' : '∞<small>coils off: gone in 0.3 s</small>');
+    set('ho-beta', isFinite(beta) ? beta.toFixed(2) + '<small>' + (inBetaBand(beta) ? 'balanced' : overpowered ? 'leaking' : 'held, over-built') + '</small>' : '∞<small>coils off: gone in 0.3\u00a0s</small>');
     set('ho-x', this.hit > 0 ? 'hit the wall<small>cooled and lost</small>' : centred ? 'centred' : this.x < 0 ? 'drifting left<small>push right</small>' : 'drifting right<small>push left</small>');
     const mk = $('#ho-mark'); if (mk) mk.style.left = clamp((isFinite(beta) ? beta : 2) / 2, 0, 1) * 100 + '%';
     goal(this.lock / 6, this.lock >= 6 ? 'Held near beta one, and held in place: the high-beta cusp at work, with coils outside the plasma.' : 'Keep beta between 0.75 and 1 and the plasma ball centred for 6 seconds.');
@@ -1182,7 +1200,7 @@ const hold = stage({
     const L = holdLayout(this), { cx, cy, R0, rr, f, bx, wall, wallHalf, coilW, coilY } = L;
     if (flat) { ctx.fillStyle = COL.deep; ctx.fillRect(0, 0, W, H); } else ctx.clearRect(0, 0, W, H);
     for (const s of [-1, 1]) { ctx.strokeStyle = this.hit > 0 ? COL.hot : COL.muted; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + s * wall, cy - wallHalf); ctx.lineTo(cx + s * wall, cy + wallHalf); ctx.stroke(); }
-    label('wall', cx + wall + 6, cy + 4);
+    label('wall', cx + wall + 6, cy + 4, COL.muted, 'left', 11, true);
     ctx.setLineDash([2, 5]); ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy - R0 * 1.9); ctx.lineTo(cx, cy + R0 * 1.9); ctx.stroke(); ctx.setLineDash([]);
     if (f > 0) {
       ctx.strokeStyle = COL.cold; ctx.lineWidth = 1;
@@ -1196,7 +1214,7 @@ const hold = stage({
       ctx.fillStyle = `rgba(255,174,66,${coilOpacity(this, f, sx)})`; ctx.fillRect(x, y - 6, w, 12);
       ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.strokeRect(x, y - 6, w, 12);
     }
-    label('coils', cx + coilW + 8, cy - coilY + 4);
+    label('coils', cx + coilW + 8, cy - coilY + 4, COL.muted, 'left', 11, true);
     let leaksClosed = cuspLeaks(this.beta).closed;
     if (flat) {
       const g = ctx.createRadialGradient(bx, cy, 0, bx, cy, rr * 1.5);

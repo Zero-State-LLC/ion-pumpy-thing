@@ -74,3 +74,17 @@ test('Hallmark layout polish (#104): single-row bench bar (#key collapsed by def
   assert.match(css, /Hallmark\s*·\s*answered\s+F4\b/, 'Hallmark stamp records F4 answer');
   assert.match(css, /Hallmark\s*·\s*answered\s+F21\b/, 'Hallmark stamp records F21 answer');
 });
+
+test('mobile fold compaction, canvas label clarity, and 3D orb/cavity shaders (#106)', () => {
+  const css = styles[0];
+  const view3d = fs.readFileSync(path.join(root, 'view3d.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(html, /id="hud-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="hud-secondary"/, 'accessible mobile run-menu toggle controls secondary HUD tray');
+  assert.match(css, /\.hud-toggle\s*\{\s*display:\s*none;\s*\}/, 'run-menu toggle hidden on desktop');
+  assert.match(css, /\.hud-secondary\s*\{\s*display:\s*contents;\s*\}/, 'secondary HUD buttons remain flat inline on desktop');
+  assert.match(html, /coils off: gone in 0\.3\\u00a0s|coils off: gone in 0\.3\u00a0s/, 'Hold beta unit uses non-breaking space so s never wraps alone');
+  assert.match(html, /label\('coils',[^)]+,\s*true\)/, 'Hold coils label uses dark text halo for contrast over 3D geometry');
+  assert.match(html, /label\('wall',[^)]+,\s*true\)/, 'Hold wall label uses dark text halo for contrast over 3D geometry');
+  assert.match(html, /W < 420 \? 52 : H - 34/, 'Ignite ion/electron legend clears the jar pedestal on narrow mobile canvases');
+  assert.match(view3d, /function orbMaterial\(/, 'visible-look orbs use luminous Fresnel plasma-sheathed shader');
+  assert.match(view3d, /function bubbleMaterial\(\)[\s\S]*?uTime/, 'Open plasma cavity bubble shader includes freeze()-pinned dynamic Casimir rim shimmer');
+});
